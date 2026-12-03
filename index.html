@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>幸運遊戲館</title>
+  <style>
+    :root { color-scheme: dark; font-family: "Microsoft JhengHei UI", "Noto Sans TC", sans-serif; background:#0d111b; color:#f6f2e9; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding:30px 16px; background:radial-gradient(ellipse at 50% -15%,#28334c 0,#121827 48%,#0b0e16 100%); }
+    button { font:inherit; cursor:pointer; }
+    .shell { width:min(100%,900px); margin:auto; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:25px; }
+    .brand { display:flex; align-items:center; gap:13px; }
+    .brand-mark { display:grid; place-items:center; width:48px; height:48px; border-radius:15px; background:linear-gradient(145deg,#f7d77b,#b77b28); color:#21170b; font-size:26px; box-shadow:0 8px 25px #d49b3c35; }
+    h1 { margin:0; font-size:clamp(22px,4vw,30px); letter-spacing:.04em; }
+    .subtitle { margin:4px 0 0; color:#98a2b6; font-size:13px; }
+    .wallet { display:flex; align-items:center; gap:9px; padding:10px 15px; border:1px solid #4c452e; border-radius:14px; background:#1b1c20; white-space:nowrap; }
+    .wallet-icon { color:#f5ca63; font-size:20px; }
+    .wallet-label { color:#9da5b5; font-size:12px; }
+    #balance { color:#f5d477; font-size:20px; font-weight:800; }
+    .game-nav { display:flex; gap:8px; padding:7px; margin-bottom:17px; border:1px solid #252d3b; border-radius:16px; background:#121925; }
+    .nav-button { flex:1; padding:12px 8px; border:1px solid transparent; border-radius:11px; background:transparent; color:#aab3c2; font-weight:700; transition:.2s; }
+    .nav-button:hover { background:#202a3a; color:white; }
+    .nav-button.active { border-color:#6b552b; background:linear-gradient(135deg,#342b1b,#292315); color:#f5d477; }
+    .game-card { position:relative; overflow:hidden; min-height:430px; padding:clamp(22px,5vw,42px); border:1px solid #2b3444; border-radius:23px; background:linear-gradient(145deg,#1b2432,#151b27 72%); box-shadow:0 24px 70px #0007; }
+    .game-card::before { position:absolute; top:-120px; right:-90px; width:280px; height:280px; border-radius:50%; background:#d5a6400b; content:""; pointer-events:none; }
+    .game-panel { position:relative; display:none; text-align:center; }
+    .game-panel.active { display:block; animation:appear .28s ease-out; }
+    @keyframes appear { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+    .eyebrow { color:#d8b765; font-size:12px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; }
+    h2 { margin:8px 0 6px; font-size:clamp(25px,5vw,35px); }
+    .description { margin:0 auto 23px; color:#a7b0bf; font-size:14px; }
+    .reels { display:flex; justify-content:center; gap:12px; margin:26px auto 22px; }
+    .reel { display:grid; place-items:center; width:clamp(78px,17vw,112px); height:clamp(78px,17vw,108px); border:1px solid #74613c; border-radius:17px; background:linear-gradient(160deg,#fffdf7,#e8e0cf); color:#282319; font-size:clamp(36px,8vw,53px); box-shadow:inset 0 2px 0 white,0 10px 22px #0003; }
+    .reel.spinning { animation:bounce .15s linear infinite alternate; }
+    @keyframes bounce { to { transform:translateY(-4px); filter:brightness(1.1); } }
+    .bet-chip { display:inline-block; margin:0 0 16px; padding:7px 13px; border:1px solid #3d4657; border-radius:999px; background:#111722; color:#c6cbd3; font-size:13px; }
+    .primary { min-width:190px; padding:13px 24px; border:1px solid #ffdf8b; border-radius:12px; background:linear-gradient(180deg,#f4cd70,#c89132); color:#261b0b; font-size:17px; font-weight:900; box-shadow:0 5px 0 #81561d,0 10px 24px #d6a33c22; transition:transform .12s,filter .12s; }
+    .primary:hover:not(:disabled) { filter:brightness(1.08); transform:translateY(-1px); }
+    button:disabled { cursor:wait; opacity:.55; }
+    .status { min-height:28px; margin:18px 0 13px; color:#d5dae2; font-size:16px; font-weight:700; }
+    .payouts { color:#8792a5; font-size:12px; line-height:1.8; }
+    .choice-row { display:flex; justify-content:center; flex-wrap:wrap; gap:12px; margin:25px 0 20px; }
+    .choice { min-width:125px; padding:14px 20px; border:1px solid #3b4658; border-radius:14px; background:#141c29; color:#dce1e8; font-size:17px; font-weight:700; transition:.18s; }
+    .choice:hover { border-color:#9b7a3e; background:#202a39; }
+    .choice.selected { border-color:#e3bd65; background:#382f1d; color:#f7d981; box-shadow:0 0 0 2px #e3bd6522; }
+    .coin { display:grid; place-items:center; width:112px; height:112px; margin:23px auto; border:5px solid #f4d77e; border-radius:50%; background:radial-gradient(circle at 35% 28%,#ffefaa,#d39b34 70%); color:#50380f; font-size:38px; font-weight:900; box-shadow:0 9px 30px #d49b3c35,inset 0 0 0 4px #8c6125; }
+    .coin.flipping { animation:flip .25s linear infinite alternate; }
+    @keyframes flip { to { transform:rotateY(180deg) scale(.94); } }
+    .dice { display:grid; place-items:center; width:110px; height:110px; margin:23px auto; border:1px solid #67748a; border-radius:20px; background:linear-gradient(145deg,#fff,#cbd4e0); color:#182234; font-size:62px; font-weight:900; box-shadow:0 12px 28px #0004; }
+    .secondary { margin-top:18px; padding:9px 14px; border:1px solid #3b4658; border-radius:10px; background:#171f2c; color:#aeb8c7; font-size:12px; }
+    .secondary:hover { border-color:#6b7789; color:#fff; }
+    footer { padding:15px 5px 0; color:#737e91; text-align:center; font-size:12px; }
+    @media(max-width:560px) { body{padding:18px 12px}.brand-mark{width:42px;height:42px}.wallet{padding:8px 10px}.wallet-label{display:none}.game-card{min-height:440px}.nav-button{font-size:13px}.choice{min-width:110px;padding:12px 14px} }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand"><div class="brand-mark">✦</div><div><h1>幸運遊戲館</h1><p class="subtitle">輕鬆玩一局，試試今天手氣</p></div></div>
+      <div class="wallet"><span class="wallet-icon">◉</span><div><div class="wallet-label">虛擬籌碼</div><div id="balance">1,000</div></div></div>
+    </header>
+
+    <nav class="game-nav" aria-label="選擇遊戲">
+      <button class="nav-button active" data-game="slots">🎰 拉霸</button>
+      <button class="nav-button" data-game="coin">🪙 擲硬幣</button>
+      <button class="nav-button" data-game="dice">🎲 猜大小</button>
+    </nav>
+
+    <section class="game-card">
+      <div class="game-panel active" id="panel-slots">
+        <div class="eyebrow">SLOT MACHINE</div><h2>幸運拉霸</h2>
+        <p class="description">三個相同符號即可獲得獎金</p>
+        <div class="reels"><div class="reel">？</div><div class="reel">？</div><div class="reel">？</div></div>
+        <div class="bet-chip">每局下注　100 籌碼</div><br>
+        <button class="primary play-action" id="spin">開始旋轉</button>
+        <div class="status" id="slot-status" aria-live="polite">準備好了嗎？按下按鈕試試手氣。</div>
+        <div class="payouts">櫻桃 3 倍　·　檸檬 4 倍　·　西瓜 5 倍<br>鈴鐺 8 倍　·　鑽石 15 倍　·　幸運 7 50 倍</div>
+      </div>
+
+      <div class="game-panel" id="panel-coin">
+        <div class="eyebrow">COIN FLIP</div><h2>正面還是反面？</h2>
+        <p class="description">選一面再擲硬幣，猜中可獲得 2 倍獎金</p>
+        <div class="coin" id="coin-face">✦</div>
+        <div class="choice-row"><button class="choice coin-choice selected" data-choice="正面">正面</button><button class="choice coin-choice" data-choice="反面">反面</button></div>
+        <div class="bet-chip">每局下注　100 籌碼</div><br>
+        <button class="primary play-action" id="flip">擲硬幣</button>
+        <div class="status" id="coin-status" aria-live="polite">先選正面或反面，再擲硬幣。</div>
+      </div>
+
+      <div class="game-panel" id="panel-dice">
+        <div class="eyebrow">HIGH OR LOW</div><h2>猜大小</h2>
+        <p class="description">猜骰子點數是大或小，猜中可獲得 2 倍獎金</p>
+        <div class="dice" id="dice-face">⚄</div>
+        <div class="choice-row"><button class="choice dice-choice selected" data-choice="小">小　1–3</button><button class="choice dice-choice" data-choice="大">大　4–6</button></div>
+        <div class="bet-chip">每局下注　100 籌碼</div><br>
+        <button class="primary play-action" id="roll">擲骰子</button>
+        <div class="status" id="dice-status" aria-live="polite">先選大或小，再擲骰子。</div>
+      </div>
+    </section>
+
+    <button class="secondary" id="reset">重新開始・籌碼回到 1,000</button>
+    <footer>僅供娛樂，使用虛擬籌碼，不涉及真實金錢</footer>
+  </main>
+
+  <script>
+    const STARTING_BALANCE = 1000;
+    const BET = 100;
+    const SLOT_WIN_CHANCE = 0.0006;
+    const symbols = ["🍒", "🍋", "🔔", "🍉", "💎", "7️⃣"];
+    const payouts = {"🍒":3, "🍋":4, "🍉":5, "🔔":8, "💎":15, "7️⃣":50};
+    let balance = STARTING_BALANCE;
+    let busy = false;
+    let coinGuess = "正面";
+    let diceGuess = "小";
+    const balanceView = document.querySelector("#balance");
+    const resetButton = document.querySelector("#reset");
+    const navButtons = [...document.querySelectorAll(".nav-button")];
+    const playButtons = [...document.querySelectorAll(".play-action")];
+
+    function updateBalance() { balanceView.textContent = balance.toLocaleString("zh-TW"); }
+    function setStatus(id, text, color = "#d5dae2") {
+      const node = document.getElementById(id);
+      node.textContent = text;
+      node.style.color = color;
+    }
+    function beginRound(statusId) {
+      if (busy) return false;
+      if (balance < BET) {
+        setStatus(statusId, "籌碼不足，請按下方重新開始。", "#ff8a7a");
+        return false;
+      }
+      busy = true;
+      balance -= BET;
+      updateBalance();
+      playButtons.forEach(button => button.disabled = true);
+      resetButton.disabled = true;
+      return true;
+    }
+    function finishRound(statusId, won, multiplier, winMessage, loseMessage) {
+      const prize = won ? BET * multiplier : 0;
+      balance += prize;
+      updateBalance();
+      setStatus(statusId, won ? `${winMessage} 獲得 ${prize.toLocaleString("zh-TW")} 籌碼！` : loseMessage,
+        won ? "#f3d477" : "#aab4c4");
+      busy = false;
+      playButtons.forEach(button => button.disabled = false);
+      resetButton.disabled = false;
+    }
+    function randomDistinctSymbols() {
+      const shuffled = [...symbols].sort(() => Math.random() - 0.5);
+      return shuffled.slice(0, 3);
+    }
+
+    navButtons.forEach(button => button.addEventListener("click", () => {
+      if (busy) return;
+      navButtons.forEach(item => item.classList.toggle("active", item === button));
+      document.querySelectorAll(".game-panel").forEach(panel => panel.classList.remove("active"));
+      document.querySelector(`#panel-${button.dataset.game}`).classList.add("active");
+    }));
+
+    document.querySelector("#spin").addEventListener("click", () => {
+      if (!beginRound("slot-status")) return;
+      setStatus("slot-status", "轉動中…");
+      const reels = [...document.querySelectorAll("#panel-slots .reel")];
+      reels.forEach(reel => reel.classList.add("spinning"));
+      const wins = Math.random() < SLOT_WIN_CHANCE;
+      let result;
+      if (wins) {
+        const symbol = symbols[Math.floor(Math.random() * symbols.length)];
+        result = [symbol, symbol, symbol];
+      } else result = randomDistinctSymbols();
+      let frames = 10;
+      const timer = setInterval(() => {
+        reels.forEach(reel => reel.textContent = symbols[Math.floor(Math.random() * symbols.length)]);
+        if (--frames > 0) return;
+        clearInterval(timer);
+        reels.forEach((reel, index) => { reel.classList.remove("spinning"); reel.textContent = result[index]; });
+        if (wins) finishRound("slot-status", true, payouts[result[0]], "大獎！", "");
+        else finishRound("slot-status", false, 0, "", "差一點，再試試手氣！");
+      }, 90);
+    });
+
+    document.querySelectorAll(".coin-choice").forEach(button => button.addEventListener("click", () => {
+      if (busy) return;
+      coinGuess = button.dataset.choice;
+      document.querySelectorAll(".coin-choice").forEach(item => item.classList.toggle("selected", item === button));
+    }));
+    document.querySelector("#flip").addEventListener("click", () => {
+      if (!beginRound("coin-status")) return;
+      const coin = document.querySelector("#coin-face");
+      coin.classList.add("flipping");
+      setStatus("coin-status", "硬幣正在旋轉…");
+      const result = Math.random() < 0.5 ? "正面" : "反面";
+      setTimeout(() => {
+        coin.classList.remove("flipping");
+        coin.textContent = result === "正面" ? "正" : "反";
+        const won = result === coinGuess;
+        finishRound("coin-status", won, 2, `是${result}，猜中了！`, `是${result}，下次再來。`);
+      }, 850);
+    });
+
+    document.querySelectorAll(".dice-choice").forEach(button => button.addEventListener("click", () => {
+      if (busy) return;
+      diceGuess = button.dataset.choice;
+      document.querySelectorAll(".dice-choice").forEach(item => item.classList.toggle("selected", item === button));
+    }));
+    document.querySelector("#roll").addEventListener("click", () => {
+      if (!beginRound("dice-status")) return;
+      const dice = document.querySelector("#dice-face");
+      setStatus("dice-status", "骰子滾動中…");
+      const result = 1 + Math.floor(Math.random() * 6);
+      const faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      let frames = 8;
+      const timer = setInterval(() => {
+        dice.textContent = faces[Math.floor(Math.random() * 6)];
+        if (--frames > 0) return;
+        clearInterval(timer);
+        dice.textContent = faces[result - 1];
+        const size = result >= 4 ? "大" : "小";
+        const won = size === diceGuess;
+        finishRound("dice-status", won, 2, `擲出 ${result}，是${size}，猜中了！`, `擲出 ${result}，是${size}，下次再來。`);
+      }, 90);
+    });
+
+    resetButton.addEventListener("click", () => {
+      if (busy) return;
+      balance = STARTING_BALANCE;
+      updateBalance();
+      document.querySelectorAll(".reel").forEach(reel => { reel.textContent = "？"; reel.classList.remove("spinning"); });
+      document.querySelector("#coin-face").textContent = "✦";
+      document.querySelector("#dice-face").textContent = "⚄";
+      setStatus("slot-status", "籌碼已重設，按下按鈕試試手氣。");
+      setStatus("coin-status", "籌碼已重設，先選正面或反面。");
+      setStatus("dice-status", "籌碼已重設，先選大或小。");
+    });
+    updateBalance();
+  </script>
+</body>
+</html>
